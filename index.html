@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCL-90情绪状态自评</title>
+    <style>
+        /* --- 在这里修改页面主色调和背景色 --- */
+        :root {
+            --primary-color: #87CEEB;
+            --background-color: #F0F8FF;
+            --text-color: #333;
+            --container-bg: #ffffff;
+            --progress-bar-bg: #d4eaf3;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0; padding: 20px; background-color: var(--background-color); color: var(--text-color);
+            display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; box-sizing: border-box;
+        }
+        .quiz-container {
+            background-color: var(--container-bg); padding: 25px; border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); width: 100%; max-width: 500px; box-sizing: border-box; margin: 20px 0;
+        }
+        h1, h2, h3 { text-align: center; color: var(--primary-color); }
+        h1 { font-size: 1.5em; margin: 0 0 20px; }
+        h2 { font-size: 1.3em; margin-top: 30px; }
+        h3 { font-size: 1.1em; text-align: left; border-bottom: 2px solid var(--progress-bar-bg); padding-bottom: 10px; margin-top: 30px; }
+
+        /* --- 答题区样式 (无变化) --- */
+        #question-text { font-size: 1.1em; margin-bottom: 25px; line-height: 1.6; min-height: 80px; }
+        .progress-container { margin-bottom: 20px; }
+        #progress-bar { width: 100%; background-color: var(--progress-bar-bg); border-radius: 5px; height: 10px; overflow: hidden; }
+        #progress-bar-inner { height: 100%; width: 0%; background-color: var(--primary-color); transition: width 0.3s ease-in-out; }
+        #question-number { text-align: center; margin-top: 5px; font-size: 0.9em; color: #666; }
+        .options-container button { display: block; width: 100%; padding: 15px; margin-bottom: 10px; border: 1px solid var(--primary-color); background-color: #fff; color: var(--primary-color); border-radius: 8px; font-size: 1em; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+        .options-container button.selected { background-color: var(--primary-color); color: #fff; }
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 20px; }
+        .nav-buttons button { padding: 10px 20px; border: none; border-radius: 8px; font-size: 1em; cursor: pointer; background-color: var(--primary-color); color: #fff; width: 100px; text-align: center; }
+        .nav-buttons button:disabled { background-color: #ccc; cursor: not-allowed; }
+        #submit-btn, #next-btn { display: none; }
+
+        /* --- 结果页面样式 --- */
+        #results-container { display: none; }
+        .results-disclaimer { font-size: 0.9em; font-weight: bold; color: #d9534f; background-color: #f2dede; border: 1px solid #ebccd1; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        
+        .assessment-header { text-align: center; margin-bottom: 25px; border-bottom: 1px solid var(--progress-bar-bg); padding-bottom: 25px; }
+        .assessment-header .title { font-size: 1em; color: var(--text-color); margin: 15px 0 0 0; }
+        .assessment-header #total-score { font-size: 3.5em; font-weight: bold; margin: 5px 0; }
+        .assessment-header #average-score-value { font-size: 1.8em; font-weight: bold; margin: 0 0 5px 0; }
+        /* 核心修改点2：调整心理状态结果的字体大小 */
+        .assessment-header #overall-level { font-size: 3.2em; font-weight: bold; margin-top: 10px; }
+
+        /* 核心修改点1：为“十分严重”添加背景色 */
+        .status-normal-text { color: #155724; } .status-normal-bg { background-color: #d4edda; }
+        .status-mild-text { color: #385623; } .status-mild-bg { background-color: #e2f0d9; }
+        .status-moderate-text { color: #856404; } .status-moderate-bg { background-color: #fff3cd; }
+        .status-severe-text { color: #721c24; } .status-severe-bg { background-color: #f8d7da; }
+        .status-very-severe-text { color: #dc3545; }
+        .status-very-severe-bg { background-color: #f8d7da; } /* 与重度使用相同的淡红色背景 */
+        
+        #factor-results-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        #factor-results-table th, #factor-results-table td { padding: 12px; border-bottom: 1px solid var(--progress-bar-bg); text-align: center; }
+        #factor-results-table th { background-color: var(--background-color); font-weight: bold; }
+        #radar-chart-container { position: relative; width: 100%; max-width: 320px; margin: 20px auto; }
+        #radar-chart { width: 100%; height: 100%; }
+        .radar-grid { stroke: #e2e8f0; stroke-width: 1; fill: none; }
+        .radar-axis { stroke: #cbd5e0; stroke-width: 1; }
+        .radar-label { font-size: 10px; fill: #4a5568; }
+        .data-polygon { stroke: var(--primary-color); stroke-width: 2; fill: rgba(135, 206, 235, 0.4); }
+        .data-node { fill: var(--primary-color); stroke: white; stroke-width: 2; cursor: pointer; }
+        .data-node:hover { r: 6; }
+        #chart-tooltip { position: fixed; background: rgba(0,0,0,0.75); color: white; padding: 8px 12px; border-radius: 5px; font-size: 0.9em; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 10; }
+        .chart-explanation { text-align: center; font-size: 0.9em; color: #666; margin-top: 10px; }
+        .analysis-section { margin-top: 20px; }
+        .analysis-section h4 { font-size: 1.1em; color: var(--primary-color); text-align: left; margin: 0 0 10px 0; padding-bottom: 5px; border-bottom: 2px solid var(--progress-bar-bg); }
+        .analysis-section p { background-color: var(--background-color); padding: 15px; border-radius: 8px; line-height: 1.7; margin: 0; }
+        .analysis-section .highlight { color: #155724; font-weight: bold; }
+        .analysis-section .attention { color: #721c24; font-weight: bold; }
+        .standards-area ul { list-style: none; padding-left: 0; }
+        .standards-area li { margin-bottom: 8px; display: flex; align-items: center; }
+        .standards-area li .color-box { width: 15px; height: 15px; border-radius: 3px; margin-right: 10px; }
+        #restart-btn { display: block; width: 100%; padding: 15px; margin-top: 30px; border: none; border-radius: 8px; font-size: 1.1em; color: white; cursor: pointer; background-color: var(--primary-color); }
+    </style>
+</head>
+<body>
+    <!-- HTML结构保持不变 -->
+    <div class="quiz-container" id="quiz-container">
+        <h1>SCL-90情绪状态自评</h1>
+        <div class="progress-container"><div id="progress-bar"><div id="progress-bar-inner"></div></div><p id="question-number">1/90</p></div>
+        <div id="question-text"></div>
+        <div class="options-container" id="options-container"></div>
+        <div class="nav-buttons"> <button id="prev-btn">上一题</button> <button id="next-btn">下一题</button> <button id="submit-btn">提 交</button> </div>
+    </div>
+    <div class="quiz-container" id="results-container">
+        <p class="results-disclaimer">本测试仅供娱乐，非专业心理评估，不构成医疗建议。</p>
+        <h2>您的情绪状态评估报告</h2>
+        <div class="assessment-header">
+            <p class="title">SCL-90总分</p>
+            <p id="total-score"></p>
+            <p class="title">单项平均分</p>
+            <p id="average-score-value"></p>
+            <p class="title">您的心理健康状态</p>
+            <p id="overall-level"></p>
+        </div>
+        <h3>各因子评估情况</h3>
+        <table id="factor-results-table">
+            <thead> <tr> <th>因子</th> <th>总分</th> <th>均分</th> <th>情况</th> </tr> </thead>
+            <tbody id="factor-results-tbody"></tbody>
+        </table>
+        <h3>各因子发展程度</h3>
+        <div id="radar-chart-container">
+            <svg id="radar-chart" viewBox="0 0 300 300"></svg>
+            <div id="chart-tooltip"></div>
+        </div>
+        <p class="chart-explanation">
+            <strong>图表解读：</strong>图形区域越向外扩展，代表该维度的情绪困扰程度越高。<br>
+            点击每个顶点可查看该维度详细分数。
+        </p>
+        <div class="analysis-section">
+            <h4>结果解析</h4>
+            <div id="analysis-content">
+                <p id="analysis-strengths"></p>
+                <p id="analysis-attention"></p>
+                <p id="analysis-summary"></p>
+            </div>
+        </div>
+        <div class="analysis-section">
+            <h4>温馨提示</h4>
+             <p id="analysis-suggestion"></p>
+        </div>
+        <h3>评分分级标准</h3>
+        <div class="standards-area">
+             <ul>
+                <li><span class="color-box status-normal-bg"></span><strong>正常</strong>：平均分 < 1.5</li>
+                <li><span class="color-box status-mild-bg"></span><strong>轻度</strong>：1.5 ≤ 平均分 < 2.5</li>
+                <li><span class="color-box status-moderate-bg"></span><strong>中度</strong>：2.5 ≤ 平均分 < 3.5</li>
+                <li><span class="color-box status-severe-bg"></span><strong>重度</strong>：3.5 ≤ 平均分 < 4.5</li>
+                <!-- 核心修改点1：使用class来统一标准 -->
+                <li><span class="color-box status-very-severe-bg"></span><strong>十分严重</strong>：平均分 ≥ 4.5</li>
+            </ul>
+        </div>
+        <button id="restart-btn">重新测试</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // "一次性使用"限制的标记已更新版本，以防与旧版冲突
+            if (localStorage.getItem('scl90TestCompleted_v9_2') === 'true') {
+                document.body.innerHTML = `
+                    <div class="quiz-container" style="text-align: center;">
+                        <h1>提示</h1>
+                        <p style="font-size: 1.2em; line-height: 1.8;">您已经完成过本次测试。</p>
+                        <p style="color: #666;">此链接为单次使用，如需再次测试，请重新下单获取。如有疑问，请联系客服。</p>
+                    </div>
+                `;
+                return; 
+            }
+
+            const questions = ["1. 最近一周，你是否感到头痛？", "2. 最近一周，你是否感到紧张或神经过敏？", "3. 最近一周，你是否有某些不必要的想法反复出现，让你无法摆脱？", "4. 最近一周，你是否感到头晕或昏倒？", "5. 最近一周，你是否对日常事务失去了兴趣？", "6. 最近一周，你是否觉得别人对你的言行很挑剔？", "7. 最近一周，你是否觉得有人在监视或议论你？", "8. 最近一周，你是否觉得很难把事情记牢？", "9. 最近一周，你是否容易为什么事都操心？", "10. 最近一周，你是否感到做事提不起劲？", "11. 最近一周，你是否容易发脾气或情绪失控？", "12. 最近一周，你是否腰酸背痛？", "13. 最近一周，你是否感到坐立不安？", "14. 最近一周，你是否感到孤独？", "15. 最近一周，你是否感到情绪低落？", "16. 最近一周，你是否觉得自己的想法不被别人理解？", "17. 最近一周，你是否感到恐惧？", "18. 最近一周，你是否对人多疑？", "19. 最近一周，你是否胃口不好？", "20. 最近一周，你是否容易哭泣？", "21. 最近一周，你是否在与异性交往时感到不自在？", "22. 最近一周，你是否觉得生活没意思？", "23. 最近一周，你是否容易被吓到？", "24. 最近一周，你是否有想摔东西或打人的冲动？", "25. 最近一周，你是否害怕单独出门？", "26. 最近一周，你是否总是责备自己？", "27. 最近一周，你是否感到脖子或后背发紧、疼痛？", "28. 最近一周，你是否觉得很难做出决定？", "29. 最近一周，你是否害怕去人多的地方，比如商店或电影院？", "30. 最近一周，你是否觉得自己的精力不够用？", "31. 最近一周，你是否觉得未来没有希望？", "32. 最近一周，你是否对什么事情都感到心烦？", "33. 最近一周，你是否感到心慌或心跳很快？", "34. 最近一周，你是否在人群中感到不自在？", "35. 最近一周，你是否觉得自己不如别人？", "36. 最近一周，你是否对别人的赞美感到不自在？", "37. 最近一周，你是否觉得别人可能在利用你？", "38. 最近一周，你是否总在回想一些不愉快的事？", "39. 最近一周，你是否感到身体发抖？", "40. 最近一周，你是否感到手臂、腿或关节酸痛？", "41. 最近一周，你是否觉得很难与人亲近？", "42. 最近一周，你是否感到恶心或胃部不适？", "43. 最近一周，你是否觉得别人不值得信任？", "44. 最近一周，你是否睡眠不好？", "45. 最近一周，你是否需要反复检查自己做过的事？", "46. 最近一周，你是否觉得做任何事都很费劲？", "47. 最近一周，你是否害怕乘坐公共交通工具？", "48. 最近一周，你是否感到呼吸困难？", "49. 最近一周，你是否身体某些部位发麻或有刺痛感？", "50. 最近一周，你是否害怕空旷的地方？", "51. 最近一周，你是否感到脑子变空了？", "52. 最近一周，你是否感到身体虚弱？", "53. 最近一周，你是否感到身体发热或发冷？", "54. 最近一周，你是否觉得自己一无是处？", "55. 最近一周，你是否必须缓慢地做事以确保正确？", "56. 最近一周，你是否感到喉咙里有东西堵着？", "57. 最近一周，你是否觉得自己快要疯了？", "58. 最近一周，你是否感到胸闷？", "59. 最近一周，你是否醒得太早？", "60. 最近一周，你是否睡眠不安稳？", "61. 最近一周，你是否觉得别人不关心你的感受？", "62. 最近一周，你是否觉得自己的想法是别人放进你脑子里的？", "63. 最近一周，你是否常常与人争论？", "64. 最近一周，你是否即使睡够了还是觉得累？", "65. 最近一周，你是否做事必须遵循特定的顺序或模式？", "66. 最近一周，你是否有早醒的情况？", "67. 最近一周，你是否想对人大喊大叫？", "68. 最近一周，你是否觉得有人想加害于你？", "69. 最近一周，你是否感觉别人在背后议论你？", "70. 最近一周，你是否害怕过桥或隧道？", "71. 最近一周，你是否觉得自己有罪？", "72. 最近一周，你是否脑子里总想着一些可怕的事情？", "73. 最近一周，你是否觉得别人总盯着你？", "74. 最近一周，你是否有报复他人的想法？", "75. 最近一周，你是否害怕身处高处？", "76. 最近一周，你是否觉得大多数人都是为了自己？", "77. 最近一周，你是否听到过别人听不到的声音？", "78. 最近一周，你是否感到即使和人在一起也觉得孤单？", "79. 最近一周，你是否觉得很多事情都是自己的错？", "80. 最近一周，你是否会突然感到一阵莫名的恐惧？", "81. 最近一周，你是否容易被小事激怒？", "82. 最近一周，你是否害怕和陌生人说话？", "83. 最近一周，你是否觉得自己在人际关系中总是吃亏？", "84. 最近一周，你是否觉得自己的身体或外貌发生了奇怪的变化？", "85. 最近一周，你是否觉得别人能知道你在想什么？", "86. 最近一周，你是否感到紧张得无法坐下？", "87. 最近一周，你是否觉得世界很陌生或不真实？", "88. 最近一周，你是否觉得周围的事物看起来很奇怪？", "89. 最近一周，你是否吃得过多？", "90. 最近一周，你是否想过结束自己的生命？"];
+            const optionsText = [{ text: "完全没有", score: 1 }, { text: "有一点", score: 2 }, { text: "比较明显", score: 3 }, { text: "挺严重的", score: 4 }, { text: "特别严重", score: 5 }];
+            const factors = { "躯体化": [0, 3, 11, 26, 39, 41, 47, 48, 51, 52, 55, 57], "强迫": [2, 8, 9, 27, 37, 44, 45, 50, 54, 64], "人际": [5, 20, 33, 35, 36, 40, 60, 68, 72], "抑郁": [4, 13, 14, 19, 21, 25, 28, 29, 30, 31, 53, 70, 78], "焦虑": [1, 16, 22, 32, 38, 56, 71, 77, 79, 85], "敌对": [10, 23, 62, 66, 73, 80], "恐怖": [12, 24, 46, 49, 69, 74, 81], "偏执": [7, 17, 42, 67, 75, 82], "精神": [6, 15, 34, 61, 76, 83, 84, 86, 87, 89], "睡眠和饮食": [18, 43, 58, 59, 63, 65, 88] };
+            const factorSuggestions = { "躯体化": "可以尝试一些温和的身体拉伸或正念冥想，感受身体的信号，并给予它足够的休息。", "强迫": "当不必要的念头出现时，试着对它说“你好”，然后温柔地将注意力转移到呼吸或周围环境上，不必与之对抗。", "人际": "可以先从与一两位最熟悉、最信任的朋友交流开始，分享一些简单的日常，慢慢重建社交的舒适感。", "抑郁": "试着为自己安排一件微小但愉悦的活动，比如晒5分钟太阳、听一首喜欢的歌，为生活注入一丝小确幸。", "焦虑": "当感到紧张时，可以试试“4-7-8”呼吸法：吸气4秒，屏住呼吸7秒，然后缓慢呼气8秒，重复几次。", "敌对": "尝试通过记日记或运动（如快走、跑步）的方式，将内心的烦躁情绪以安全的方式释放出来。", "恐怖": "不必强迫自己立刻面对恐惧源。可以先从想象那个场景开始，或观看相关的图片、视频，逐步脱敏。", "偏执": "当怀疑他人时，可以试着提醒自己“这只是我的一个想法，不一定是事实”，给信任一个机会。", "精神": "如果感到与现实脱节，可以试试触摸身边有质感的物体（如桌面、杯子），或专注于听一种声音，帮助自己回到当下。", "睡眠和饮食": "建立规律的睡前仪式，如睡前一小时关闭电子设备、喝杯温牛奶，有助于改善睡眠和饮食问题。" };
+
+            // --- 答题逻辑JS (无变化) ---
+            let currentQuestionIndex = 0; let userAnswers = new Array(questions.length).fill(0);
+            const quizContainer = document.getElementById('quiz-container'); const resultsContainer = document.getElementById('results-container');
+            const prevBtn = document.getElementById('prev-btn'); const nextBtn = document.getElementById('next-btn');
+            const submitBtn = document.getElementById('submit-btn'); const restartBtn = document.getElementById('restart-btn');
+            function renderQuestion() { const q = questions[currentQuestionIndex]; document.getElementById('question-text').textContent = q; document.getElementById('question-number').textContent = `${currentQuestionIndex + 1}/${questions.length}`; document.getElementById('progress-bar-inner').style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`; document.getElementById('options-container').innerHTML = ''; optionsText.forEach(opt => { const btn = document.createElement('button'); btn.textContent = opt.text; btn.onclick = () => selectAnswer(opt.score, btn); if (userAnswers[currentQuestionIndex] === opt.score) btn.classList.add('selected'); document.getElementById('options-container').appendChild(btn); }); updateNavButtons(); };
+            function selectAnswer(score, btn) { document.getElementById('options-container').querySelectorAll('button').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); userAnswers[currentQuestionIndex] = score; updateNavButtons(); };
+            function prevQuestion() { if (currentQuestionIndex > 0) { currentQuestionIndex--; renderQuestion(); } };
+            function nextQuestion() { if (currentQuestionIndex < questions.length - 1) { currentQuestionIndex++; renderQuestion(); } };
+            function updateNavButtons() {
+                prevBtn.disabled = currentQuestionIndex === 0; const isLastQuestion = currentQuestionIndex === questions.length - 1;
+                if (isLastQuestion) { nextBtn.style.display = 'none'; submitBtn.style.display = 'inline-block'; submitBtn.disabled = !(userAnswers[currentQuestionIndex] > 0);
+                } else { nextBtn.style.display = 'inline-block'; submitBtn.style.display = 'none'; nextBtn.disabled = !(userAnswers[currentQuestionIndex] > 0); }
+            }
+            function getStatus(score) {
+                if (score < 1.5) return { text: "正常", textClass: "status-normal-text", bgClass: "status-normal-bg", color: "#28a745" };
+                if (score < 2.5) return { text: "轻度", textClass: "status-mild-text", bgClass: "status-mild-bg", color: "#8bc34a" };
+                if (score < 3.5) return { text: "中度", textClass: "status-moderate-text", bgClass: "status-moderate-bg", color: "#ffc107" };
+                if (score < 4.5) return { text: "重度", textClass: "status-severe-text", bgClass: "status-severe-bg", color: "#fd7e14" };
+                return { text: "十分严重", textClass: "status-very-severe-text", bgClass: "status-very-severe-bg", color: "#dc3545" };
+            }
+            function drawRadarChart(factorData) { const svg = document.getElementById('radar-chart'); const tooltip = document.getElementById('chart-tooltip'); svg.innerHTML = ''; const size = 300, center = size / 2, radius = center * 0.75, numLevels = 5, numAxes = factorData.length, angleSlice = (Math.PI * 2) / numAxes; for (let i = 1; i <= numLevels; i++) { const levelRadius = (radius / numLevels) * i; let points = ""; for (let j = 0; j < numAxes; j++) { const x = center + levelRadius * Math.cos(angleSlice * j - Math.PI / 2); const y = center + levelRadius * Math.sin(angleSlice * j - Math.PI / 2); points += `${x},${y} `; } const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon"); polygon.setAttribute("points", points); polygon.setAttribute("class", "radar-grid"); svg.appendChild(polygon); } factorData.forEach((factor, i) => { const x1 = center, y1 = center; const x2 = center + radius * Math.cos(angleSlice * i - Math.PI / 2); const y2 = center + radius * Math.sin(angleSlice * i - Math.PI / 2); const line = document.createElementNS("http://www.w3.org/2000/svg", "line"); line.setAttribute("x1", x1); line.setAttribute("y1", y1); line.setAttribute("x2", x2); line.setAttribute("y2", y2); line.setAttribute("class", "radar-axis"); svg.appendChild(line); const labelX = center + (radius + 18) * Math.cos(angleSlice * i - Math.PI / 2); const labelY = center + (radius + 18) * Math.sin(angleSlice * i - Math.PI / 2); const text = document.createElementNS("http://www.w3.org/2000/svg", "text"); text.setAttribute("x", labelX); text.setAttribute("y", labelY); text.setAttribute("class", "radar-label"); text.setAttribute("text-anchor", "middle"); text.setAttribute("dominant-baseline", "middle"); text.textContent = factor.name; svg.appendChild(text); }); let dataPoints = ""; factorData.forEach((factor, i) => { const dataRadius = (factor.avg / 5) * radius; const x = center + dataRadius * Math.cos(angleSlice * i - Math.PI / 2); const y = center + dataRadius * Math.sin(angleSlice * i - Math.PI / 2); dataPoints += `${x},${y} `; }); const dataPolygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon"); dataPolygon.setAttribute("points", dataPoints); dataPolygon.setAttribute("class", "data-polygon"); svg.appendChild(dataPolygon); factorData.forEach((factor, i) => { const dataRadius = (factor.avg / 5) * radius; const cx = center + dataRadius * Math.cos(angleSlice * i - Math.PI / 2); const cy = center + dataRadius * Math.sin(angleSlice * i - Math.PI / 2); const node = document.createElementNS("http://www.w3.org/2000/svg", "circle"); node.setAttribute("cx", cx); node.setAttribute("cy", cy); node.setAttribute("r", 4); node.setAttribute("class", "data-node"); svg.appendChild(node); const showTooltip = (e) => { tooltip.innerHTML = `<strong>${factor.name}</strong><br>均分: ${factor.avg.toFixed(2)} (${factor.status})`; tooltip.style.opacity = '1'; const clientX = e.clientX || e.touches[0].clientX; const clientY = e.clientY || e.touches[0].clientY; tooltip.style.left = `${clientX + 10}px`; tooltip.style.top = `${clientY - 10}px`; }; node.addEventListener('click', showTooltip); node.addEventListener('touchstart', showTooltip); }); }
+            function calculateAndShowResults() {
+                if (userAnswers.includes(0)) { alert("您还有题目未完成，请返回检查！"); return; }
+                const totalScoreVal = userAnswers.reduce((sum, score) => sum + score, 0); const averageScoreVal = totalScoreVal / questions.length;
+                const overallStatus = getStatus(averageScoreVal);
+                document.getElementById('total-score').textContent = totalScoreVal; document.getElementById('total-score').className = `score ${overallStatus.textClass}`;
+                document.getElementById('average-score-value').textContent = averageScoreVal.toFixed(2); document.getElementById('average-score-value').className = overallStatus.textClass;
+                document.getElementById('overall-level').textContent = overallStatus.text; document.getElementById('overall-level').className = overallStatus.textClass;
+                const factorResults = []; const factorResultsTbody = document.getElementById('factor-results-tbody');
+                factorResultsTbody.innerHTML = '';
+                for (const factorName in factors) { const items = factors[factorName]; const factorTotalScore = items.reduce((sum, index) => sum + userAnswers[index], 0); const factorAverageScore = factorTotalScore / items.length; const status = getStatus(factorAverageScore); factorResults.push({ name: factorName, avg: factorAverageScore, total: factorTotalScore, status: status.text }); const row = document.createElement('tr'); row.innerHTML = `<td>${factorName}</td><td>${factorTotalScore}</td><td>${factorAverageScore.toFixed(2)}</td><td class="${status.bgClass} ${status.textClass}">${status.text}</td>`; factorResultsTbody.appendChild(row); }
+                drawRadarChart(factorResults);
+                const sortedResults = [...factorResults].sort((a, b) => a.avg - b.avg); const bestFactors = sortedResults.slice(0, 2); const attentionFactors = sortedResults.filter(f => f.avg >= 2.5).reverse();
+                document.getElementById('analysis-strengths').innerHTML = `<strong>核心亮点：</strong>您的 <span class="highlight">${bestFactors[0].name}</span> 与 <span class="highlight">${bestFactors[1].name}</span> 维度表现非常健康，这说明您在这些方面拥有良好的心理韧性和适应能力，非常棒！`;
+                let attentionText = "", suggestionText = "";
+                if (attentionFactors.length > 0) { const mainAttention = attentionFactors[0]; attentionText = `<strong>关注重点：</strong>雷达图上，<span class="attention">${mainAttention.name}</span> 维度的得分相对突出，提示这方面近期可能给您带来了一些情绪困扰。`; suggestionText = `针对 <span class="attention">${mainAttention.name}</span> 维度的困扰，您可以尝试：${factorSuggestions[mainAttention.name]} 同时，请务必从容看待测试结果，接纳自身情绪，它们是您内心珍贵的信号。`; } else { attentionText = "<strong>关注重点：</strong>太棒了！您的各项情绪指标均处于健康范围，没有特别需要担心的方面。"; suggestionText = "请继续保持这份平和积极的心态，关爱自己，享受生活。如果未来遇到困扰，也别忘了停下来，给自己一些关怀和休息的时间。"; }
+                document.getElementById('analysis-attention').innerHTML = attentionText; document.getElementById('analysis-summary').innerHTML = `<strong>整体总结：</strong>从雷达图的整体形态来看，您的情绪状态呈现出 <span class="highlight">${attentionFactors.length === 0 ? '均衡且内聚' : '某些特定方向的张力'}</span> 的特点。这是一个了解自己的好机会，不必为此感到焦虑。`; document.getElementById('analysis-suggestion').innerHTML = suggestionText;
+                quizContainer.style.display = 'none'; resultsContainer.style.display = 'block'; window.scrollTo(0, 0);
+
+                localStorage.setItem('scl90TestCompleted_v9_2', 'true');
+            }
+
+            // --- 事件绑定 (无变化) ---
+            prevBtn.addEventListener('click', prevQuestion);
+            nextBtn.addEventListener('click', nextQuestion);
+            submitBtn.addEventListener('click', calculateAndShowResults);
+            restartBtn.addEventListener('click', () => location.reload());
+            renderQuestion();
+        });
+    </script>
+</body>
+</html>
